@@ -98,7 +98,7 @@ relig_grp = MarkerCluster(name='🕉️ Religious Sites').add_to(m)
 camp_grp = MarkerCluster(name='⛺ Tourist Camps').add_to(m)
 resort_grp = MarkerCluster(name='🏢 Resorts').add_to(m)
 sanatorium_grp = MarkerCluster(name='🏥 Sanatoriums').add_to(m)
-child_grp = MarkerCluster(name='🧒 Children\'s Camps').add_to(m)
+child_grp = MarkerCluster(name='🧒 Childrens Camps').add_to(m)
 service_grp = MarkerCluster(name='🍽️ Roadside Service').add_to(m)
 transport_grp = MarkerCluster(name='✈️ Transport').add_to(m)
 
