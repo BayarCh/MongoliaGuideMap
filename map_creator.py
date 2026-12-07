@@ -793,7 +793,7 @@ var checkExist = setInterval(function() {
 ultimate_multilang_engine = js_styles + js_html + js_script
 m.get_root().html.add_child(folium.Element(ultimate_multilang_engine))
 
-# 11. AI  WIDGET БОЛОН АЯЛЛЫН ГИД (ШИНЭЧИЛСЭН КОД)
+# 11. AI WIDGET БОЛОН АЯЛЛЫН ГИД (ОЛОН ХЭЛНИЙ ДЭМЖИЛТТЭЙ)
 ai_chat_widget_html = """
 <!-- AI CHAT WIDGET START -->
 <style>
@@ -841,24 +841,106 @@ ai_chat_widget_html = """
 <!-- AI Чат цонх -->
 <div id="ai-chat-box" style="display: none; position: fixed; bottom: 75px; right: 120px; width: 360px; height: 520px; z-index: 999999 !important; background: rgb(248, 249, 250); border-radius: 16px; box-shadow: rgba(0, 0, 0, 0.3) 0px 10px 30px; border: 1px solid rgb(221, 221, 221); flex-direction: column; overflow: hidden;">
     <div style="background: #007bff; color: white; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; font-weight: bold;">
-        <span>TravelMap AI Аяллын Гид</span>
+        <span id="ai-widget-title">TravelMap AI Аяллын Гид</span>
         <span onclick="toggleAIChat()" style="cursor: pointer; font-size: 18px;">✕</span>
     </div>
 
     <div id="widget-chat-messages" style="flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;">
-        <div style="background: #e9ecef; color: #333; padding: 10px; border-radius: 8px; max-width: 85%; white-space: pre-line;">Сайн байна уу! Би <b>TravelMap.mn</b>-ийн аяллын AI туслах байна. 🧭
+        <div id="ai-widget-welcome" style="background: #e9ecef; color: #333; padding: 10px; border-radius: 8px; max-width: 85%; white-space: pre-line;">Сайн байна уу! Би <b>TravelMap.mn</b>-ийн аяллын AI туслах байна. 🧭
 
 Та зорчих аймаг эсвэл аяллын төлөвлөгөөний талаар асуугаарай.</div>
     </div>
 
     <div style="display: flex; padding: 10px; background: white; border-top: 1px solid #ccc;">
         <input type="text" id="widget-user-input" placeholder="Аялах аймаг эсвэл асуултаа бичээрэй... (д.ж: Хөвсгөл)" onkeypress="handleWidgetKeyPress(event)" style="flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; outline: none;">
-        <button onclick="sendWidgetMessage()" style="background: #007bff; color: white; border: none; padding: 8px 15px; margin-left: 5px; border-radius: 4px; cursor: pointer;">Илгээх</button>
+        <button id="ai-widget-send-btn" onclick="sendWidgetMessage()" style="background: #007bff; color: white; border: none; padding: 8px 15px; margin-left: 5px; border-radius: 4px; cursor: pointer;">Илгээх</button>
     </div>
 </div>
 
 <script>
+const aiWidgetTexts = {
+    mn: {
+        btn: "🤖 AI Аяллын гид",
+        title: "TravelMap AI Аяллын Гид",
+        welcome: "Сайн байна уу! Би <b>TravelMap.mn</b>-ийн аяллын AI туслах байна. 🧭\\n\\nТа зорчих аймаг эсвэл аяллын төлөвлөгөөний талаар асуугаарай.",
+        placeholder: "Аялах аймаг эсвэл асуултаа бичээрэй... (д.ж: Хөвсгөл)",
+        send: "Илгээх",
+        loading: "🤖 AI аяллын гид хариулт бэлдэж байна...",
+        error: "⚠️ Сервертэй холбогдоход алдаа гарлаа."
+    },
+    en: {
+        btn: "🤖 AI Travel Guide",
+        title: "TravelMap AI Travel Guide",
+        welcome: "Hello! I am the <b>TravelMap.mn</b> AI travel assistant. 🧭\\n\\nAsk me about an aimag (province) you plan to visit or your travel itinerary.",
+        placeholder: "Type an aimag or question... (e.g., Khovsgol)",
+        send: "Send",
+        loading: "🤖 AI Travel Guide is preparing a response...",
+        error: "⚠️ Failed to connect to the server."
+    },
+    kr: {
+        btn: "🤖 AI 여행 가이드",
+        title: "TravelMap AI 여행 가이드",
+        welcome: "안녕하세요! 저는 <b>TravelMap.mn</b> AI 여행 어시스턴트입니다. 🧭\\n\\n방문할 아이막(지역)이나 여행 일정에 대해 물어보세요.",
+        placeholder: "아이막 또는 질문을 입력하세요... (예: 홉스골)",
+        send: "전송",
+        loading: "🤖 AI 여행 가이드가 답변을 준비 중입니다...",
+        error: "⚠️ 서버에 연결하는 중 오류가 발생했습니다."
+    },
+    jp: {
+        btn: "🤖 AI旅行ガイド",
+        title: "TravelMap AI旅行ガイド",
+        welcome: "こんにちは！<b>TravelMap.mn</b>のAI旅行アシスタントです。 🧭\\n\\n訪問予定のアイマグ（県）や旅行プランについてお尋ねください。",
+        placeholder: "アイマグや質問を入力してください...（例：フブスグル）",
+        send: "送信",
+        loading: "🤖 AI旅行ガイドが回答を作成しています...",
+        error: "⚠️ サーバーへの接続中にエラーが発生しました。"
+    },
+    cn: {
+        btn: "🤖 AI 旅行向导",
+        title: "TravelMap AI 旅行向导",
+        welcome: "你好！我是 <b>TravelMap.mn</b> AI 旅行助手。 🧭\\n\\n请咨询您计划前往的省（艾马克）或旅行路线。",
+        placeholder: "输入省份或问题...（例如：库苏古尔）",
+        send: "发送",
+        loading: "🤖 AI 旅行向导正在准备回复...",
+        error: "⚠️ 连接服务器时出错。"
+    },
+    ru: {
+        btn: "🤖 AI Гид по путешествиям",
+        title: "TravelMap AI Гид по путешествиям",
+        welcome: "Здравствуйте! Я AI-помощник по путешествиям <b>TravelMap.mn</b>. 🧭\\n\\nСпросите меня об аймаке, который планируете посетить, или о маршруте.",
+        placeholder: "Введите аймак или вопрос... (напр.: Хувсгел)",
+        send: "Отправить",
+        loading: "🤖 AI-гид готовит ответ...",
+        error: "⚠️ Ошибка подключения к серверу."
+    }
+};
+
+function getCurrentWidgetLang() {
+    if (typeof currentLang !== "undefined" && aiWidgetTexts[currentLang]) {
+        return currentLang;
+    }
+    return "mn";
+}
+
+function updateAIWidgetLang(lang) {
+    const targetLang = aiWidgetTexts[lang] ? lang : getCurrentWidgetLang();
+    const t = aiWidgetTexts[targetLang];
+
+    const btn = document.getElementById("ai-chat-btn");
+    const title = document.getElementById("ai-widget-title");
+    const welcome = document.getElementById("ai-widget-welcome");
+    const input = document.getElementById("widget-user-input");
+    const sendBtn = document.getElementById("ai-widget-send-btn");
+
+    if (btn) btn.innerHTML = t.btn;
+    if (title) title.innerText = t.title;
+    if (welcome) welcome.innerHTML = t.welcome;
+    if (input) input.placeholder = t.placeholder;
+    if (sendBtn) sendBtn.innerText = t.send;
+}
+
 function toggleAIChat() {
+    updateAIWidgetLang();
     var chatBox = document.getElementById("ai-chat-box");
     if (chatBox.style.display === "none" || chatBox.style.display === "") {
         chatBox.style.display = "flex";
@@ -874,6 +956,9 @@ function handleWidgetKeyPress(event) {
 }
 
 async function sendWidgetMessage() {
+    const lang = getCurrentWidgetLang();
+    const t = aiWidgetTexts[lang];
+
     var inputField = document.getElementById("widget-user-input");
     var message = inputField.value.trim();
 
@@ -889,12 +974,11 @@ async function sendWidgetMessage() {
 
     var loadingDiv = document.createElement("div");
     loadingDiv.style.cssText = "background: #e9ecef; color: #6c757d; padding: 10px; border-radius: 8px; max-width: 85%; font-style: italic;";
-    loadingDiv.innerText = "🤖 AI аяллын гид хариулт бэлдэж байна...";
+    loadingDiv.innerText = t.loading;
     messagesDiv.appendChild(loadingDiv);
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
 
-try {
-        // Локал болон Render серверийн хаягийг автоматаар ялгана
+    try {
         const API_URL = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost'
             ? 'http://127.0.0.1:5000/chat'
             : 'https://mongoliaguidemap-1.onrender.com/chat';
@@ -902,7 +986,7 @@ try {
         const response = await fetch(API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: message })
+            body: JSON.stringify({ message: message, lang: lang })
         });
 
         if (!response.ok) {
@@ -921,7 +1005,7 @@ try {
         if (loadingDiv) loadingDiv.remove();
         var errDiv = document.createElement("div");
         errDiv.style.cssText = "background: #f8d7da; color: #721c24; padding: 10px; border-radius: 8px; max-width: 85%;";
-        errDiv.innerText = "⚠️ Сервертэй холбогдоход алдаа гарлаа.";
+        errDiv.innerText = t.error;
         messagesDiv.appendChild(errDiv);
     }
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
